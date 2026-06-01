@@ -1,0 +1,58 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: meeting-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Meeting@123456"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Meeting@123456" -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: meeting-backend
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: "8080"
+      GIN_MODE: "release"
+      DB_HOST: sqlserver
+      DB_PORT: "1433"
+      DB_USER: sa
+      DB_PASSWORD: "Meeting@123456"
+      DB_NAME: meeting_assistant
+      STORAGE_PATH: /app/storage
+      FUNASR_API_URL: ${FUNASR_API_URL:-http://host.docker.internal:8001}
+      FUNASR_BATCH_SIZE_S: ${FUNASR_BATCH_SIZE_S:-300}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY}
+      QWEN_MODEL: ${QWEN_MODEL:-qwen-plus}
+      QWEN_BASE_URL: ${QWEN_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      FFMPEG_PATH: ffmpeg
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: meeting-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  sqlserver_data:

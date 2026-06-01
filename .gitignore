@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+frontend/dist/
+frontend/.npm-cache/
+funasr-service/.npm-cache/
+funasr-service/.env
+funasr-service/__pycache__/
+
+# Go
+backend/server.exe
+backend/*.exe
+
+# Storage & env
+storage/
+.env
+
+# IDE
+.idea/
+backend/.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
